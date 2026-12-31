@@ -1,0 +1,3 @@
+/** An open book whose pages are fields: wheat on the left, a rested field on the right. Same drawing as brand/symbol.svg. */
+export const Mark = () => <g><path d="M3 9 19 5v26L3 35z" fill="var(--wheat, #e3b33d)" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" /><path d="M8.3 12.5v16.4M13.6 11.2v16.4" stroke="currentColor" strokeWidth="2.2" fill="none" /><path d="M19 5l16 4v26l-16-4z" fill="currentColor" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" /><path d="M23 14.2l8 2M23 20l8 2M23 25.8l8 2" stroke="var(--paper, #fff)" strokeWidth="2" fill="none" /></g>;
+export const Logo = () => <span className="lockup"><svg viewBox="0 0 38 40" aria-hidden="true"><Mark /></svg><span>Fallowbook</span></span>;
