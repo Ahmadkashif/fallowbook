@@ -34,12 +34,12 @@ export const pastOf = (rows: HarvestRow[]): Harvest[] => rows.map((h) => ({ year
 /** The harvest that answers a fall's choice: next summer if planted, the one after if rested. */
 export const answerYear = (f: { year: number; choice: Choice }) => (f.choice === "rest" ? f.year + 2 : f.year + 1);
 
-/** The fall being planned: from June on this year's, before that last year's is still the open one. */
-export const fallNow = (d = new Date()) => (d.getUTCMonth() >= 5 ? d.getUTCFullYear() : d.getUTCFullYear() - 1);
+/** The fall being planned: from June on this year's, before that last year's is still the open one. `today` is the workspace's day. */
+export const fallNow = (today: string) => (+today.slice(5, 7) >= 6 ? +today.slice(0, 4) : +today.slice(0, 4) - 1);
 
 const money = (what: string, max: number) => z.number({ error: `${what} must be a number` }).min(0, `${what} can't be below zero`).max(max, `${what} looks too high. The most we take is ${max.toLocaleString("en-US")}`);
 const text = (max: number) => z.string().trim().max(max).default("");
-const year = z.number({ error: "Give the year" }).int("Give a whole year").min(1950, "That year is too early").max(new Date().getUTCFullYear() + 1, "That year has not come yet");
+const year = z.number({ error: "Give the year" }).int("Give a whole year").min(1950, "That year is too early").refine((y) => y <= new Date().getUTCFullYear() + 1, "That year has not come yet");
 const bushels = money("Bushels an acre", 200);
 /** Six feet of soil holds about 14 inches a crop can use. */
 const water = z.number().min(0, "Inches can't be below zero").max(16, "Six feet of soil holds about 14 inches a crop can use. Check that this is inches, not millimeters or percent").nullable().default(null);

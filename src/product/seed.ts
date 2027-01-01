@@ -2,14 +2,15 @@ import { compare } from "../engine/compare.ts";
 import { fromPast } from "../engine/past.ts";
 import { db } from "../server/db.ts";
 import type { Scoped } from "../server/scoped.ts";
+import { today } from "../server/zone.ts";
 import { costsOf, fallNow, type FieldRow, startBook, startYields } from "./model.ts";
 
 /** A made-up farm with twelve years of wheat behind it. Used by "try it with sample data" and by `npm run seed`. */
 export function seedSample({ id, data }: { id: string; data: Scoped }) {
-  const now = fallNow(), book = { ...startBook, price: 5.6, land: 18, source: "own" };
+  const day = today({ id }), now = fallNow(day), book = { ...startBook, price: 5.6, land: 18, source: "own" };
   data.insert("costs", { plant: book.plant, rest: book.rest, harvest: book.harvest, per_bushel: book.perBushel, land: book.land, price: book.price, source: book.source });
   // The history as it would have grown, so that page is not empty either.
-  const lines: string[][] = [], today = new Date().toISOString(), past = (at: string) => (at < today ? at : today); // in early summer the sample's fall is still ahead
+  const lines: string[][] = [], moment = new Date().toISOString(), past = (at: string) => (at < moment ? at : moment), pastDay = (d: string) => (d < day ? d : day); // in early summer the sample's fall is still ahead
   const log = (...line: [at: string, who: string, action: string, subject: string]) => lines.push([past(line[0]), ...line.slice(1)]);
   log(`${now - 5}-08-02T14:10:00.000Z`, "Dana Whitlock", "costs.changed", "Farm costs"); log(`${now - 5}-08-02T14:41:00.000Z`, "Dana Whitlock", "fields.pasted", "6 fields"); log(`${now - 5}-08-02T15:05:00.000Z`, "Dana Whitlock", "harvests.pasted", "past harvests");
   const costs = costsOf(book), prices = [4.1, 3.2, 3.4, 4.9, 4.2, 4.6, 6.8, 8.9, 7.6, 5.6, 5.2, 5.5];
@@ -36,8 +37,8 @@ export function seedSample({ id, data }: { id: string; data: Scoped }) {
     const choice = year === now ? (["again", "open", "rest", "open", "again", "open"] as const)[k]! : next?.after === "wheat" ? "again" : later?.after === "rest" || year === now - 1 ? "rest" : "open";
     const before = harvests.filter((h) => h.year <= year), y = fromPast(before, startYields), price = year === now ? book.price : prices[year - now + 11]!;
     const pays = compare({ price, costs, again: y.again, after: y.after });
-    data.insert("fall", { field_id: f.id, year, water: year === now && choice === "open" && k === 5 ? null : water(year - now + 12, k), water_by: "Sam Ortega", water_on: past(`${year}-08-${String(12 + k).padStart(2, "0")}`).slice(0, 10), price, costs, again: y.again, after: y.after, yields_from: y.own.again || y.own.after ? "past" : "trial",
-      choice, chosen_by: choice === "open" ? "" : k % 2 ? "Sam Ortega" : "Dana Whitlock", chosen_on: choice === "open" ? "" : past(`${year}-09-0${(k % 8) + 1}`).slice(0, 10), why: choice === "open" ? "" : pays.again.poor < -100 && choice === "rest" ? "Can't carry another poor year on this one." : whys[choice][(year + k) % 3] });
+    data.insert("fall", { field_id: f.id, year, water: year === now && choice === "open" && k === 5 ? null : water(year - now + 12, k), water_by: "Sam Ortega", water_on: pastDay(`${year}-08-${String(12 + k).padStart(2, "0")}`), price, costs, again: y.again, after: y.after, yields_from: y.own.again || y.own.after ? "past" : "trial",
+      choice, chosen_by: choice === "open" ? "" : k % 2 ? "Sam Ortega" : "Dana Whitlock", chosen_on: choice === "open" ? "" : pastDay(`${year}-09-0${(k % 8) + 1}`), why: choice === "open" ? "" : pays.again.poor < -100 && choice === "rest" ? "Can't carry another poor year on this one." : whys[choice][(year + k) % 3] });
     if (choice !== "open") log(`${year}-09-0${(k % 8) + 1}T1${k}:20:00.000Z`, k % 2 ? "Sam Ortega" : "Dana Whitlock", "fall.chosen", `${f.name}, fall ${year}: ${choice === "again" ? "plant again" : "rest it"}`);
     if (next && year < now) log(`${year + 1}-07-1${k}T09:15:00.000Z`, "Sam Ortega", "harvest.added", `${f.name}, ${year + 1}`);
   }

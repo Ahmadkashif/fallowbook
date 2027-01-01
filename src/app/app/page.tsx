@@ -6,12 +6,13 @@ import { FieldForm, PasteBox } from "@/client/book-forms";
 import { getFalls, getFields, getHarvests, hasCosts, opening } from "@/product/book";
 import { fallNow } from "@/product/model";
 import { pageWorkspace } from "@/server/page";
+import { today } from "@/server/zone";
 
 export const metadata: Metadata = { title: "Fields" };
 const said = { again: "Plant again", rest: "Rest", open: "Not decided" };
 
 export default async function Page() {
-  const ws = await pageWorkspace(), all = getFields(ws), fields = all.filter((f) => !f.archived), year = fallNow(), falls = getFalls(ws, { year }), costs = hasCosts(ws), harvests = getHarvests(ws);
+  const ws = await pageWorkspace(), all = getFields(ws), fields = all.filter((f) => !f.archived), year = fallNow(today(ws)), falls = getFalls(ws, { year }), costs = hasCosts(ws), harvests = getHarvests(ws);
   const rows = fields.map((f) => { const saved = falls.find((x) => x.fieldId === f.id), o = opening(ws, f.id, year, saved), last = harvests.find((h) => h.field_id === f.id); return { f, saved, c: compare(o), choice: saved?.choice ?? "open", rested: last ? last.year < year : false }; });
   const acres = (c: string) => rows.filter((r) => r.choice === c).reduce((s, r) => s + r.f.acres, 0);
   const steps = [["/app/costs", "Enter what a crop and a year of rest cost you", costs], ["#add", "Add your fields", all.length > 0], ["/app/harvests", "Add past wheat harvests, as far back as you have them", harvests.length > 0]] as const;

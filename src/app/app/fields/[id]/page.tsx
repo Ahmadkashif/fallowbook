@@ -11,6 +11,7 @@ import { Planner } from "@/client/planner";
 import { answered, getFalls, getHarvests, opening } from "@/product/book";
 import { answerYear, fallNow, type FieldRow, pastOf, startYields } from "@/product/model";
 import { pageWorkspace } from "@/server/page";
+import { today } from "@/server/zone";
 
 export const metadata: Metadata = { title: "Field" };
 const said = { again: "Plant again", rest: "Rest", open: "Not decided" };
@@ -18,9 +19,9 @@ const said = { again: "Plant again", rest: "Rest", open: "Not decided" };
 export default async function Page({ params, searchParams }: PageProps<"/app/fields/[id]">) {
   const ws = await pageWorkspace(), { id } = await params, { fall } = await searchParams, field = ws.data.find<FieldRow>("field", id);
   if (!field) notFound();
-  const now = fallNow(), asked = Number(fall), year = Number.isInteger(asked) && asked >= 1950 && asked <= now + 1 ? asked : now;
+  const now = fallNow(today(ws)), asked = Number(fall), year = Number.isInteger(asked) && asked >= 1950 && asked <= now + 1 ? asked : now;
   const harvests = getHarvests(ws, id), falls = getFalls(ws, { field_id: id }), saved = falls.find((f) => f.year === year), first = opening(ws, id, year, saved);
-  const today = atToday(pastOf(harvests), first.price, first.costs), pays = Object.fromEntries(harvests.map((h) => [h.id, today.rows.find((r) => r.year === h.year)!.pays]));
+  const atPrice = atToday(pastOf(harvests), first.price, first.costs), pays = Object.fromEntries(harvests.map((h) => [h.id, atPrice.rows.find((r) => r.year === h.year)!.pays]));
   const years = [...new Set([now + 1, now, ...falls.map((f) => f.year)])].sort((a, b) => b - a);
   return (
     <>
