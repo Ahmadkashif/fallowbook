@@ -35,7 +35,7 @@ test("sign up, work, invite, reset, export and delete", async ({ page, browser }
   await theirs.getByRole("button", { name: "Create account and join" }).click();
   await expect(theirs.getByRole("link", { name: "Home 80" })).toBeVisible();
   await theirs.goto("/app/settings");
-  await expect(theirs.getByRole("button", { name: "Delete workspace" })).toHaveCount(0);
+  await expect(theirs.getByRole("button", { name: "Delete workspace" })).toHaveCount(0); await expect(theirs.getByText("An owner can change it.")).toBeVisible();
   await other.close();
 
   // Forget the password, reset it from the message, and find the work still there.
@@ -55,7 +55,9 @@ test("sign up, work, invite, reset, export and delete", async ({ page, browser }
 
   await page.goto("/app/history");
   await expect(page.getByText("added a field: Home 80")).toBeVisible();
-  await page.goto("/app/settings");
+  // The zone came from the browser when the workspace was made.
+  await page.goto("/app/settings"); const zone = page.getByRole("combobox", { name: "Time zone" }); await expect(zone).toHaveValue(await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone));
+  await zone.selectOption("America/Los_Angeles"); await page.getByRole("button", { name: "Save time zone" }).click(); await expect(page.getByText("Saved.")).toBeVisible(); await page.reload(); await expect(zone).toHaveValue("America/Los_Angeles");
   const zip = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download everything" }).click();
   expect((await zip).suggestedFilename()).toMatch(/\.zip$/);
